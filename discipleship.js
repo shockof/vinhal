@@ -28,7 +28,7 @@ window.VideiraDiscipleship = (() => {
    } else root.innerHTML='<p role="alert">'+esc(error.message||'Não foi possível carregar o acompanhamento.')+'</p>';
   }
  }
- function mountScoped(root, call, esc, editable, {meetings, cells, networks, people, profiles, cell_leadership}) {
+ function mountScoped(root, call, esc, editable, {meetings, cells, networks, people, profiles, cell_leadership, tither_editable=false}) {
   const currentMonth = new Intl.DateTimeFormat('sv-SE', {
    timeZone: 'America/Maceio', year: 'numeric', month: '2-digit'
   }).format(new Date());
@@ -118,7 +118,7 @@ window.VideiraDiscipleship = (() => {
    if (!person) return '—';
    return `<input type="checkbox" data-person-field="${key}" data-person="${esc(row.id)}"
     aria-label="${esc(label + ' · ' + row.nome)}" ${personChecked(person, key) ? 'checked' : ''}
-    ${editable ? '' : 'disabled'}>`;
+    ${editable && (key !== 'is_tither' || tither_editable) ? '' : 'disabled'}>`;
   }
 
   function render() {
@@ -176,6 +176,7 @@ window.VideiraDiscipleship = (() => {
   results.onchange = async event => {
    const control = event.target;
    if (editable && !saving && control.matches('[data-person-field]')) {
+    if(control.dataset.personField==='is_tither'&&!tither_editable){render();return;}
     saving = true;
     const fieldLocks=[month,situation,course,network,discipler,cell,...results.querySelectorAll('input')];
     fieldLocks.forEach(input=>{input.disabled=true});
@@ -189,8 +190,8 @@ window.VideiraDiscipleship = (() => {
      const updatedValue = key === 'baptized' ? value : value === 'Sim';
      if (row) row[key] = updatedValue;
      if (person) person[key] = updatedValue;
-     if (key === 'encounter_with_god' && row) {
-      row.situacao = control.checked ? 'Membro da igreja' : 'Membro da célula';
+     if (key === 'baptized' && row) {
+      row.situacao = control.checked ? 'Membro da igreja' : (row.situacao==='Visitante'?'Visitante':'Membro da célula');
       control.closest('tr').querySelector('[data-situation]').innerHTML = situationMarkup(row);
      }
      feedback.textContent = '';
