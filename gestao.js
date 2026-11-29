@@ -150,7 +150,7 @@ async function reload(){identityPhotoState=null;db=await call('load');if(!db?.pr
 function table(headers,rows){return rows.length?`<div class="table-scroll"><table><thead><tr>${headers.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nenhum cadastro neste escopo.</div>'}
 function metric(n,title){return `<article class="card"><strong>${n}</strong><span>${title}</span></article>`}
 function overview(){return window.VideiraDashboard.overview(db)}
-function entityForm(){const item=edit?db[list[view]].find(x=>x.id===edit):{};if(view==='person'&&!edit&&!db.cells.some(c=>!c.is_institutional))return '<article class="panel"><p>Células institucionais fazem chamada por quantidade de crianças, sem cadastro individual de membros.</p></article>';if(!item||(view==='person'&&item.leadership_member))return '';let fields='';
+function entityForm(contextView=view,contextEdit=edit){const view=contextView,edit=contextEdit;const item=edit?db[list[view]].find(x=>x.id===edit):{};if(view==='person'&&!edit&&!db.cells.some(c=>!c.is_institutional))return '<article class="panel"><p>Células institucionais fazem chamada por quantidade de crianças, sem cadastro individual de membros.</p></article>';if(!item||(view==='person'&&item.leadership_member))return '';let fields='';
  if(view==='church')fields=field('name','Nome da igreja',item.name,'text','required maxlength="180"')+field('municipality','Município',item.municipality,'text','required maxlength="180"');
  if(view==='network')fields=field('name','Nome da rede',item.name,'text','required maxlength="180"')+select('church_id','Igreja',db.churches,item.church_id)+`<label>Tipo<select name="kind"><option value="regular">Rede regular</option><option value="kids" ${item.kind==='kids'?'selected':''}>Rede Kids</option></select></label>`;
  if(view==='cell')fields=field('name','Nome da célula',item.name,'text','required maxlength="180"')+select('church_id','Igreja',db.churches,item.church_id)+select('network_id','Rede',db.networks,item.network_id)+`<label>Situação da célula<select name="is_paused"><option value="false">Está acontecendo</option><option value="true" ${item.is_paused?'selected':''}>Não está acontecendo</option>${db.networks.some(n=>n.id===item.network_id&&n.kind==='kids')?`<option value="institutional" ${item.is_institutional?'selected':''}>Institucional</option>`:''}</select></label>`+window.VideiraWeekly.fields(item)+window.VideiraLocation.fields(item)+select('leader_id','Líder',db.profiles.filter(x=>x.active&&['lider','discipulador','pastor','master','supervisor','predio'].includes(x.role)),item.leader_id,window.VideiraUsername.name,true)+select('discipler_id','Discipulador',db.profiles.filter(x=>x.active&&x.role==='discipulador'),item.discipler_id,window.VideiraUsername.name,true);
@@ -533,6 +533,27 @@ async function showIdentityPhoto() {
  await entry.pending;apply(entry);
 }
 
+async function openAuditRegistration(kind,id,onSaved){
+ if(db.profile.role!=='master')return;
+ if(kind==='profile')return window.VideiraAccountEditor.open({id,call,requestPhoto:requestLeadershipPhoto,churches:db.churches,networks:db.networks,regularCells:db.cells.filter(c=>c.active&&!c.is_paused&&db.networks.some(n=>n.id===c.network_id&&n.kind==='regular')),people:db.people,roles,updateRoleOptions,assignKidsSupervisorScope,selfId:db.profile.id,onSaved,onReset:()=>status('Senha da conta redefinida.')});
+ const item=db.people.find(p=>p.id===id);if(!item)return status('Cadastro indisponível. Atualize a lista.',true);
+ const markup=entityForm('person',id);if(!markup)return status('Este membro é gerenciado pela conta de liderança vinculada.',true);
+ const dialog=document.createElement('dialog');dialog.className='account-editor audit-member-editor';dialog.setAttribute('aria-label','Revisar cadastro de '+item.full_name);
+ dialog.innerHTML='<div class="account-editor-head"><div><h2>Revisar cadastro</h2><p>'+esc(item.full_name)+'</p></div><button type="button" class="secondary" data-close-review>Fechar</button></div>'+markup+'<p data-review-message role="status" aria-live="polite"></p>';
+ document.body.append(dialog);dialog.showModal();dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ dialog.querySelector('#createMemberLeader')?.parentElement.remove();dialog.querySelector('.panel > h2')?.remove();
+ const form=dialog.querySelector('#entityForm'),message=dialog.querySelector('[data-review-message]'),photo=bindMemberPhoto(form,id);let saving=false;
+ window.VideiraPhone.bind(form.elements.phone);
+ const close=()=>{if(!saving&&!photo.processing)dialog.close()};dialog.querySelector('[data-close-review]').onclick=close;dialog.querySelector('#cancelEdit').onclick=close;
+ dialog.addEventListener('cancel',e=>{if(saving||photo.processing)e.preventDefault()});
+ const lock=disabled=>dialog.querySelectorAll('button').forEach(b=>b.disabled=disabled);
+ form.onsubmit=async e=>{e.preventDefault();if(saving||photo.processing)return;saving=true;busy=true;lock(true);message.textContent='Salvando cadastro…';
+ const data={...Object.fromEntries(new FormData(form)),id,original_cell_id:item.cell_id};if(photo.image)data.photo_base64=photo.image;
+ try{await call('person',data);avatarRequests.clear();await onSaved();dialog.close()}catch(error){message.textContent=error.message}finally{saving=false;busy=false;lock(false)}
+ };
+ const remove=dialog.querySelector('#deleteRegistration');if(remove)remove.onclick=async()=>{if(saving||photo.processing)return;if(!confirm('Excluir o cadastro de '+item.full_name+'? O histórico será preservado e a exclusão poderá ser desfeita em Cadastros excluídos.'))return;saving=true;busy=true;lock(true);try{await call('registration_archive',{p_kind:'person',p_id:id,p_restore:false});await onSaved();dialog.close()}catch(error){message.textContent=error.message}finally{saving=false;busy=false;lock(false)}};
+}
+
 async function bindRegistrationTrash(){
  if(db.profile.role!=='master'||!['person','accounts'].includes(view))return;
  const panel=document.createElement('article');panel.className='panel';
@@ -605,7 +626,7 @@ function bind(){
    $('#entityForm [name=full_name]').focus({preventScroll:true});
   });
  }
- if(view==='audit')window.VideiraMasterAudit.mount($('#masterAudit'),{call,db,onChanged:reload,onOpen:(kind,id)=>{if(kind==='person'){openManagementSection('person');edit=id;render();}else{openManagementSection('accounts');accountSearch='';accountRoleFilter='';accountChurchFilter='';render();document.querySelector(`[data-account-edit="${id}"]`)?.click();}}});
+ let auditPanel;if(view==='audit')auditPanel=window.VideiraMasterAudit.mount($('#masterAudit'),{call,db,onChanged:async()=>{await reload();return db},onOpen:(kind,id)=>openAuditRegistration(kind,id,()=>auditPanel.refresh())});
  if(view==='site')window.VideiraSiteEditor.mount($('#siteEditor'),{call,profile:db.profile,config:cfg,getSession:()=>session});
  if(view==='profile')window.VideiraProfile.mount($('#myProfile'),{call,resolvePhoto:async profile=>{if(profile.id!==db?.profile.id)return null;await showIdentityPhoto();return profile.id===db?.profile.id?identityPhotoState?.image?.src||null:null},onSaved:async()=>{await reload();render();status('Perfil atualizado.')},onPasswordChanged:()=>{clearSession();location.href='gestao.html?senha=alterada'}});
  const bindAccountEditors=()=>document.querySelectorAll('[data-account-edit]').forEach(button=>button.onclick=()=>window.VideiraAccountEditor.open({id:button.dataset.accountEdit,call,requestPhoto:requestLeadershipPhoto,churches:db.churches,networks:db.networks,

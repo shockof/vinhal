@@ -36,9 +36,10 @@ window.VideiraMasterAudit=(()=>{
   $('[data-duplicate-search]').oninput=$('[data-duplicate-church]').onchange=renderDuplicates;$('[data-refresh]').onclick=loadDuplicates;
   $('[data-duplicates]').onclick=async e=>{const review=e.target.closest('[data-review]');if(review){if(!busy)onOpen(review.dataset.kind,review.dataset.review);return;}const b=e.target.closest('[data-archive]');if(!b||busy)return;
    if(!confirm(`Excluir o cadastro de ${b.dataset.name}? ${b.dataset.kind==='profile'?'ATENÇÃO: esta é uma conta de '+b.dataset.roleLabel+'. O acesso será bloqueado e o membro vinculado também sairá das listas. ':'Tipo: '+b.dataset.roleLabel+'. '}O histórico será preservado e a exclusão poderá ser desfeita em Cadastros excluídos.`))return;
-   busy=true;let archived=false;b.disabled=true;feedback.textContent='Excluindo cadastro…';try{await call('registration_archive',{p_kind:b.dataset.kind,p_id:b.dataset.archive,p_restore:false});await onChanged();archived=true;}catch(error){feedback.textContent=error.message;}finally{busy=false;b.disabled=false;}if(root.isConnected&&archived){await loadDuplicates();feedback.textContent='Cadastro excluído. O histórico foi preservado.';}
+   busy=true;let archived=false;b.disabled=true;feedback.textContent='Excluindo cadastro…';try{await call('registration_archive',{p_kind:b.dataset.kind,p_id:b.dataset.archive,p_restore:false});const updated=await onChanged();if(updated)Object.assign(db,updated);archived=true;}catch(error){feedback.textContent=error.message;}finally{busy=false;b.disabled=false;}if(root.isConnected&&archived){await loadDuplicates();feedback.textContent='Cadastro excluído. O histórico foi preservado.';}
   };
   loadHistory();
+  return {refresh:async()=>{const position=window.scrollY;const updated=await onChanged();if(updated)Object.assign(db,updated);if(!root.isConnected)return;if(mode==='duplicates')await loadDuplicates();else await loadHistory();window.scrollTo({top:position,behavior:'instant'});}};
  }
  return {mount};
 })();
