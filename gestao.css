@@ -461,3 +461,11 @@ svg.meeting-card-icon{width:28px;height:28px;flex-shrink:0}
 
 .top { justify-content:flex-end; }
 .cell-paused-tag { display:inline-block; padding:4px 9px; margin:4px 0 10px; border-radius:8px; background:#f9dce2; color:#97203a; font-size:12px; font-weight:700; }
+
+/* Duplicate notices also open above an existing account review dialog. */
+.duplicate-registration-notice { box-sizing:border-box; width:min(460px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); overflow:auto; padding:28px; border:1px solid #e7dff2; border-radius:20px; color:#292139; background:#fff; box-shadow:0 24px 80px #21142c33; }
+.duplicate-registration-notice::backdrop { background:rgb(31 20 46 / 45%); }
+.duplicate-registration-notice h2 { margin:0 0 14px; font-size:1.4rem; line-height:1.3; }
+.duplicate-registration-notice p { margin:0; font-size:1rem; line-height:1.6; overflow-wrap:anywhere; }
+.duplicate-notice-actions { display:flex; justify-content:flex-end; margin-top:24px; }
+.duplicate-notice-actions button { min-width:112px; margin:0; border-radius:12px; }

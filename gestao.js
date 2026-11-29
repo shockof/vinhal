@@ -25,6 +25,22 @@ const label=(items,id,field='name')=>items.find(x=>x.id===id)?.[field]||'—';
 const field=(name,title,value='',type='text',extra='')=>`<label>${title}<input name="${name}" type="${type}" value="${esc(value)}" ${extra}></label>`;
 const select=(name,title,items,value='',key='name',optional=false)=>`<label>${title}<select name="${name}" ${optional?'':'required'}>${optional?'<option value="">'+esc(typeof optional==='string'?optional:'A definir')+'</option>':'<option value="">Selecione</option>'}${items.map(x=>`<option value="${esc(x.id)}" ${x.id===value?'selected':''}>${esc(typeof key==='function'?key(x):x[key])}</option>`).join('')}</select></label>`;
 const status=(message,error=false)=>{const el=$('#status')||$('#message');if(el){el.style.removeProperty('color');el.textContent=message;el.classList.toggle('error',error)}};
+function showDuplicateNotice(message){
+ let dialog=document.querySelector('#duplicateRegistrationNotice');
+ if(!dialog){
+  dialog=document.createElement('dialog');
+  dialog.id='duplicateRegistrationNotice';
+  dialog.className='duplicate-registration-notice';
+  dialog.setAttribute('aria-labelledby','duplicateNoticeTitle');
+  dialog.setAttribute('aria-describedby','duplicateNoticeMessage');
+  dialog.innerHTML='<h2 id="duplicateNoticeTitle">Cadastro já existente</h2><p id="duplicateNoticeMessage"></p><div class="duplicate-notice-actions"><button type="button" autofocus>Entendi</button></div>';
+  dialog.querySelector('button').onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>dialog.remove());
+  document.body.append(dialog);
+ }
+ dialog.querySelector('p').textContent=String(message).replace(/^Dados já cadastrados[.:]?\s*/i,'');
+ if(!dialog.open)dialog.showModal();
+}
 const sessionKey='videira:gestao:session:v1';
 let sessionStore=null;
 let refreshPending=null;
@@ -137,6 +153,7 @@ async function call(action,data){
    return await request(action,data,session.access_token);
   }
  }catch(error){
+  if(/^Dados já cadastrados\b/i.test(error.message||''))showDuplicateNotice(error.message);
   if(error.status===401){
    const current=readSession(sessionStore);
    if(!current||current.local_id===session?.local_id)clearSession();
