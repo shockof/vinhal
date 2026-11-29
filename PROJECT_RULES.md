@@ -7,8 +7,10 @@ Atualizado em 29/11/2026.
 - Obreiros e pastores de prédio: membros e líderes da própria igreja; para contas vinculadas a Kids, preservar a restrição da rede Kids específica. Geovana e Janete não podem editar liderança de outras redes Kids ou de Adultos/Jovens.
 - Pastora Supervisora Kids (Alessandra): redes Kids de todas as igrejas. Discipuladoras Kids editam líderes vinculados à sua rede Kids. Discipuladores regulares: próprio discipulado.
 - Dizimista: leitura conforme o escopo normal; alteração exclusiva de Master, Pastor Supervisor e da conta exata do Pr Vitor Mendes. Aplicar a regra em toda gravação, incluindo chamadas diretas ao banco.
-- Membro da igreja: batismo = Sim. Encontro com Deus é independente e não promove a membro da igreja. Manter Visitante/Membro como enum interno e derivar o rótulo.
+- Visitante torna-se membro da célula na 4ª presença registrada em chamada da célula. Membro da igreja exige categoria Membro da célula, pelo menos 4 presenças registradas em culto, Encontro com Deus = Sim e batismo = Sim. Batismo/encontro isolados nunca promovem visitante. Manter Visitante/Membro como enum interno e derivar o rótulo de igreja pelos requisitos.
 - Chamada da célula: somente células em que a conta está cadastrada como líder, qualquer que seja a função. Relatórios e acompanhamento têm permissões separadas.
 - Presença no culto: Master pode testar em todas as células da organização; demais regras de discipulado/líder substituto preservadas. Não salvar presenças de teste em produção.
 
 Esta documentação registra preferências/requisitos do usuário; não substitui validações de autorização do servidor.
+
+- Célula Institucional: exclusiva de rede Kids, escolhida em Situação da célula. Sem cadastros individuais; chamada por número inteiro de crianças presentes. Relatórios somam quantidades por encontro, sem inventar pessoas, faltas ou frequência individual. Não converter células com membros/chamadas existentes para preservar histórico.

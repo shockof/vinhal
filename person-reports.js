@@ -194,7 +194,7 @@ window.VideiraPersonReports = (() => {
    let rows = groups.get(cell.id).map(person => {
     const {present, absent, lifetimePresent} = counts.get(person.id);
     const personCourses = marks[person.id] || [];
-    let status = person.membership_status || (person.baptized === 'Sim' ? 'Membro da igreja' : person.category === 'Membro' ? 'Membro da célula' : 'Visitante');
+    let status = person.membership_status || (person.category === 'Membro' ? 'Membro da célula' : 'Visitante');
     
     if (courseVisible && isPending({...person, networkKind, courses:personCourses})) status += ' · Cursos pendentes';
     return [person.full_name, status, window.VideiraPhone?.format(person.phone) || person.phone || '—', present, absent, yesNo(person.encounter_with_god), person.baptized || 'Não informado',

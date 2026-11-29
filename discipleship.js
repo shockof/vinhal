@@ -186,14 +186,11 @@ window.VideiraDiscipleship = (() => {
     const value = control.checked ? 'Sim' : 'Não';
     control.disabled = true;
     try {
-     await call('discipleship_person_field',{p_person:id,p_field:key,p_value:value});
+     const saved=await call('discipleship_person_field',{p_person:id,p_field:key,p_value:value});
+     if(saved.membership_status){if(row)row.situacao=saved.membership_status;if(person)person.membership_status=saved.membership_status;}
      const updatedValue = key === 'baptized' ? value : value === 'Sim';
      if (row) row[key] = updatedValue;
      if (person) person[key] = updatedValue;
-     if (key === 'baptized' && row) {
-      row.situacao = control.checked ? 'Membro da igreja' : (row.situacao==='Visitante'?'Visitante':'Membro da célula');
-      control.closest('tr').querySelector('[data-situation]').innerHTML = situationMarkup(row);
-     }
      feedback.textContent = '';
     } catch (error) {
      control.checked = personChecked(Object.hasOwn(row ?? {}, key) ? row : person ?? {}, key);
