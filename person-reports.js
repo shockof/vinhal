@@ -191,7 +191,7 @@ window.VideiraPersonReports = (() => {
    const location = [street || cell.private_address, address.postal_code && `CEP ${address.postal_code}`].filter(Boolean).join(' · ');
    const courseVisible = canReadCourses && (db.profile.role !== 'discipulador' || cell.discipler_id === db.profile.id);
    const networkKind = networks.get(cell.network_id)?.kind;
-   const rows = groups.get(cell.id).map(person => {
+   let rows = groups.get(cell.id).map(person => {
     const {present, absent, lifetimePresent} = counts.get(person.id);
     const personCourses = marks[person.id] || [];
     let status = person.membership_status || (person.baptized === 'Sim' ? 'Membro da igreja' : person.category === 'Membro' ? 'Membro da célula' : 'Visitante');
@@ -201,15 +201,16 @@ window.VideiraPersonReports = (() => {
      ...Object.keys(courses).map(key => courseVisible ? yesNo(personCourses.includes(key)) : '—'),
      yesNo(person.is_tither)];
    });
+   if(cell.is_institutional)rows=[...meetings.values()].filter(m=>m.cell_id===cell.id&&m.institutional_attendance!=null&&(!from||m.meeting_date>=from)&&(!to||m.meeting_date<=to)).sort((a,b)=>a.meeting_date.localeCompare(b.meeting_date)).map(m=>['Encontro '+m.meeting_date.split('-').reverse().join('/'),'Institucional','—',m.institutional_attendance,...Array(8).fill('—')]);
    return {
-    title:cell.name,
+    title:cell.name+(cell.is_institutional?' · Institucional':''),
     details:[
      `Líder: ${profiles.get(cell.leader_id) || 'Não informado'}`,
      `Líder em treinamento: ${people.get(db.cell_trainees?.[cell.id])?.full_name || 'Não informado'}`,
      `Dia e horário: ${cell.meeting_schedule || 'Não informado'}`,
      `Endereço: ${location || 'Não informado'}`
     ],
-    rows:rows.length ? rows : [['Nenhuma pessoa cadastrada', ...Array(11).fill('—')]]
+    rows:rows.length ? rows : [[cell.is_institutional?'Nenhuma chamada institucional no período':'Nenhuma pessoa cadastrada', ...Array(11).fill('—')]]
    };
   });
  }
@@ -238,7 +239,7 @@ window.VideiraPersonReports = (() => {
   const entityOptions = (items, all) => `<option value="">${all}</option>` +
    items.map(item => `<option value="${esc(item.id)}">${esc(item.name)}</option>`).join('');
   const courseOptions = state => choices(Object.entries(courses).map(([key,label]) => [`${state}:${key}`,label]));
-  const cellStatuses = [['','Todas as situações'],['active','Está acontecendo'],['paused','Não está acontecendo']];
+  const cellStatuses = [['','Todas as situações'],['active','Está acontecendo'],['paused','Não está acontecendo'],['institutional','Institucional']];
   const cellFilterMarkup = `<article class="panel"><h2>Relatórios de células</h2>
    <form id="cellReportFilters" class="report-filters">
     ${select('church','Igreja',entityOptions(db.churches,'Todas as igrejas'))}
@@ -378,7 +379,7 @@ window.VideiraPersonReports = (() => {
    if (cellButton.disabled) return;
    const {cell, status, from, to, format} = Object.fromEntries(new FormData(cellForm));
    const selected = db.cells.filter(item => cellMatchesScope(item) && (!cell || item.id === cell)
-    && (!status || Boolean(item.is_paused) === (status === 'paused')));
+    && (!status || (status==='institutional'?item.is_institutional:status==='paused'?item.is_paused:!item.is_paused&&!item.is_institutional)));
    const problem = from && to && from > to ? 'A data final deve ser igual ou posterior à data inicial.'
     : selected.length ? '' : 'Nenhuma célula corresponde aos filtros.';
    cellFeedback.textContent = problem;
@@ -386,7 +387,7 @@ window.VideiraPersonReports = (() => {
    if (problem) return;
    const dateLabel = value => value.split('-').reverse().join('/');
    const period = [from && `desde ${dateLabel(from)}`, to && `até ${dateLabel(to)}`].filter(Boolean).join(' ');
-   const notes = [`${selected.length} célula(s) · ${period || 'Todo o histórico de encontros'}`];
+   const notes = [`${selected.length} célula(s) · ${period || 'Todo o histórico de encontros'}`,...(selected.some(c=>c.is_institutional)?['Institucionais: presenças são quantidades por encontro; sem cadastro individual, faltas ou percentual de frequência.']:[])];
    if (format === 'grouped') {
     cellButton.disabled = true;
     try {
@@ -420,6 +421,7 @@ window.VideiraPersonReports = (() => {
     const count = totals.get(meeting.cell_id);
     if (!count || meeting.deleted_at || (from && meeting.meeting_date < from) || (to && meeting.meeting_date > to)) continue;
     count.meetings++;
+    if(meeting.institutional_attendance!=null)count.present+=Number(meeting.institutional_attendance);
     meetingTotals.set(meeting.id, count);
    }
    for (const attendance of db.attendance) {
@@ -438,7 +440,7 @@ window.VideiraPersonReports = (() => {
      const {members, visitors, meetings, present, absent} = totals.get(item.id);
      const frequency = present + absent ? `${Math.round(100 * present / (present + absent))}%` : '—';
      return [item.name,churches.get(item.church_id)?.name,networks.get(item.network_id)?.name,
-      cellStatuses[item.is_paused ? 2 : 1][1],members,visitors,meetings,present,absent,frequency];
+      item.is_institutional?'Institucional':cellStatuses[item.is_paused ? 2 : 1][1],item.is_institutional?'—':members,item.is_institutional?'—':visitors,meetings,present,item.is_institutional?'—':absent,item.is_institutional?'—':frequency];
     })
    });
   };
