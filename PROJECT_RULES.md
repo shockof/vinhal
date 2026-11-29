@@ -14,3 +14,5 @@ Atualizado em 29/11/2026.
 Esta documentação registra preferências/requisitos do usuário; não substitui validações de autorização do servidor.
 
 - Célula Institucional: exclusiva de rede Kids, escolhida em Situação da célula. Sem cadastros individuais; chamada por número inteiro de crianças presentes. Relatórios somam quantidades por encontro, sem inventar pessoas, faltas ou frequência individual. Não converter células com membros/chamadas existentes para preservar histórico.
+
+- Duplicidade: ao salvar membros/visitantes ou contas de liderança, bloquear telefone normalizado + data de nascimento iguais dentro da organização, mesmo com nomes diferentes. Desconsiderar máscara e DDI 55. Preservar vínculo explícito membro–conta de liderança como uma pessoa; não excluir duplicados antigos automaticamente. Dados incompletos não comprovam duplicidade.
