@@ -320,10 +320,31 @@ function bindBirthdayCarousel(panel) {
  update();
 }
 
+const birthdayPeriodFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Maceio',year:'numeric',month:'2-digit'});
+const birthdayLoads=new WeakSet();
+function birthdayPeriod(date=new Date()){
+ const parts=birthdayPeriodFormatter.formatToParts(date);
+ return parts.find(part=>part.type==='year').value+'-'+parts.find(part=>part.type==='month').value;
+}
+function refreshBirthdayMonth(){
+ const panel=$('#birthdaysPanel');
+ if(document.visibilityState!=='hidden'&&panel&&panel.dataset.birthdayPeriod!==birthdayPeriod())loadBirthdays(panel);
+}
+// A page left open must not keep last month's list, including after device sleep.
+setInterval(refreshBirthdayMonth,60000);
+window.addEventListener('focus',refreshBirthdayMonth);
+window.addEventListener('pageshow',refreshBirthdayMonth);
+document.addEventListener('visibilitychange',refreshBirthdayMonth);
 async function loadBirthdays(panel) {
+ if(!panel?.isConnected||birthdayLoads.has(panel))return;
+ const period=birthdayPeriod();
+ birthdayLoads.add(panel);
+ panel.innerHTML='<h2>Aniversariantes do mês</h2><p role="status">Carregando aniversariantes…</p>';
  try {
   const {month,entries}=await call('birthdays');
   if(!panel.isConnected)return;
+  if(period!==birthdayPeriod())return;
+  if(Number(month)!==Number(period.slice(5)))throw Error('Não foi possível atualizar os aniversariantes deste mês. Tentaremos novamente automaticamente.');
   const monthName=new Intl.DateTimeFormat('pt-BR',{month:'long',timeZone:'UTC'})
    .format(new Date(Date.UTC(2000,month-1,1)));
   const cellsById=new Map(db.cells.map(cell=>[cell.id,cell]));
@@ -361,10 +382,18 @@ async function loadBirthdays(panel) {
      </div>`:''}
   </div>`+(cards.length?`<ul id="birthdayTrack" class="birthday-grid" tabindex="0" aria-label="Aniversariantes do mês">${cards.join('')}</ul>`:
     '<p>Nenhum aniversário cadastrado neste mês no seu escopo.</p>');
+  panel.dataset.birthdayPeriod=period;
   if(cards.length)bindBirthdayCarousel(panel);
   loadPersonPhotos(panel);
  } catch(error) {
-  if(panel.isConnected)panel.querySelector('[role=status]').textContent=error.message||'Não foi possível carregar os aniversariantes.';
+  if(panel.isConnected){
+   delete panel.dataset.birthdayPeriod;
+   panel.innerHTML='<h2>Aniversariantes do mês</h2><p role="status"></p>';
+   panel.querySelector('[role=status]').textContent=error.message||'Não foi possível carregar os aniversariantes. Tentaremos novamente automaticamente.';
+  }
+ } finally {
+  birthdayLoads.delete(panel);
+  if(panel.isConnected&&period!==birthdayPeriod())refreshBirthdayMonth();
  }
 }
 
