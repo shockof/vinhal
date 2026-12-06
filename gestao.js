@@ -176,7 +176,7 @@ function bindMemberCell(form){
  const choice=form.elements.cell_choice;if(!choice)return;
  const area=form.querySelector('[data-unassigned-fields]'),church=form.elements.unassigned_church,network=form.elements.unassigned_network;
  const original=db.cells.find(c=>c.id===form.elements.cell_id.value);
- const update=()=>{const none=choice.value==='__none__';area.hidden=!none;church.disabled=network.disabled=!none;church.required=network.required=none;form.elements.cell_id.value=none?(db.cells.find(c=>c.address_details?.unassigned&&c.church_id===church.value&&c.network_id===network.value)?.id||''):choice.value;};
+ const update=()=>{const none=choice.value==='__none__';const category=form.elements.category;if(category){const previous=category.value;category.innerHTML=none?'<option value="Membro">Membro da igreja</option>':'<option value="Visitante">Visitante</option><option value="Membro">Membro da célula</option>';category.value=none?'Membro':previous;}area.hidden=!none;church.disabled=network.disabled=!none;church.required=network.required=none;form.elements.cell_id.value=none?(db.cells.find(c=>c.address_details?.unassigned&&c.church_id===church.value&&c.network_id===network.value)?.id||''):choice.value;};
  const networks=()=>{const old=network.value;network.innerHTML='<option value="">Selecione</option>'+db.networks.filter(n=>n.church_id===church.value&&db.cells.some(c=>c.address_details?.unassigned&&c.network_id===n.id)).map(n=>`<option value="${esc(n.id)}">${esc(n.name)}</option>`).join('');network.value=old||original?.network_id||'';update();};
  choice.onchange=update;church.onchange=networks;network.onchange=update;networks();
 }
