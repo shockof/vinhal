@@ -14,7 +14,7 @@ function summarize(db,{from='',to='',church='',network='',cell=''}={}){
 }
 function cards(s,clickable=false,filter={},inDialog=false){
  const metrics=[
-  ['cells',s.cells.length,'cells','violet'],
+  ['cells',s.cells.filter(c=>!c.address_details?.unassigned).length,'cells','violet'],
   ['members',s.members,'people','blue'],
   ['frequency',rate(s.frequency),'check','green'],
   ['visitors',s.visitors,'calendar','orange']

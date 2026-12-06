@@ -469,3 +469,5 @@ svg.meeting-card-icon{width:28px;height:28px;flex-shrink:0}
 .duplicate-registration-notice p { margin:0; font-size:1rem; line-height:1.6; overflow-wrap:anywhere; }
 .duplicate-notice-actions { display:flex; justify-content:flex-end; margin-top:24px; }
 .duplicate-notice-actions button { min-width:112px; margin:0; border-radius:12px; }
+
+[data-unassigned-fields][hidden]{display:none!important}
